@@ -2705,6 +2705,28 @@ document.getElementById('year').textContent = new Date().getFullYear();
   window.addEventListener('load', dismiss);
   setTimeout(dismiss, 6000);   // fallback if 'load' never fires
 })();
+
+/* -----------------------------------------------------------
+   TILDA EMBED — report real document height to the parent page
+   so the iframe can grow to fit and the OUTER page scrolls
+   naturally (no full-screen lock / jump on mobile).
+   ----------------------------------------------------------- */
+(function(){
+  if (window.parent === window) return;          // only when embedded in an iframe
+  var last = 0;
+  function send(){
+    var h = Math.max(
+      document.documentElement ? document.documentElement.scrollHeight : 0,
+      document.body ? document.body.scrollHeight : 0
+    );
+    if (h && Math.abs(h - last) > 1){ last = h; parent.postMessage({ talResortHeight: h }, '*'); }
+  }
+  window.addEventListener('load', send);
+  window.addEventListener('resize', send);
+  if (window.ResizeObserver){ try{ new ResizeObserver(send).observe(document.documentElement); }catch(e){} }
+  var n = 0, iv = setInterval(function(){ send(); if(++n > 60) clearInterval(iv); }, 500); // ~30s safety
+  send();
+})();
 </script>
 </body>
 </html>
