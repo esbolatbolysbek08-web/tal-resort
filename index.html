@@ -292,7 +292,7 @@ body.hovering .cursor-ring{ width:70px; height:70px; border-color:var(--gold) }
   }
   .nav-mobile.open{ transform:translateY(0) }
   .nav-mobile a{
-    display:block; font-family:var(--serif); font-size:42px; font-weight:300;
+    display:block; font-family:var(--serif); font-size:clamp(26px,8vw,42px); font-weight:300;
     padding:18px 0; border-bottom:1px solid var(--line);
   }
   .nav-right .cta{ display:none }
@@ -696,6 +696,11 @@ section{ position:relative; padding:clamp(80px, 12vw, 180px) var(--gutter); }
 @media (max-width:900px){
   .aqua-grid{ grid-template-columns:repeat(2,1fr) }
   .feature{ grid-column:span 1 !important; grid-row:span 1 !important }
+}
+@media (max-width:640px){
+  .aqua-grid{ grid-template-columns:1fr; grid-auto-rows:auto; gap:16px }
+  .feature{ grid-column:span 1 !important; grid-row:span 1 !important; min-height:240px }
+  .feature-content{ padding:20px }
 }
 
 /* prices card */
@@ -2592,8 +2597,8 @@ onScroll();
 /* mobile nav */
 const navToggle = document.getElementById('nav-toggle');
 const navMobile = document.getElementById('nav-mobile');
-navToggle?.addEventListener('click', ()=>navMobile.classList.toggle('open'));
-navMobile.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>navMobile.classList.remove('open')));
+navToggle?.addEventListener('click', ()=>navMobile && navMobile.classList.toggle('open'));
+if(navMobile) navMobile.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>navMobile.classList.remove('open')));
 
 /* -----------------------------------------------------------
    CURSOR (desktop only)
@@ -2601,7 +2606,7 @@ navMobile.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>navMob
 const dot = document.querySelector('.cursor-dot');
 const ring = document.querySelector('.cursor-ring');
 
-if(window.matchMedia('(hover:hover)').matches){
+if(dot && ring && window.matchMedia('(hover:hover)').matches){
   let mx=0, my=0, rx=0, ry=0;
   document.addEventListener('mousemove',e=>{
     mx=e.clientX; my=e.clientY;
@@ -2680,7 +2685,7 @@ if(window.matchMedia('(hover:hover)').matches){
 /* -----------------------------------------------------------
    FOOTER year
    ----------------------------------------------------------- */
-document.getElementById('year').textContent = new Date().getFullYear();
+var _yearEl = document.getElementById('year'); if(_yearEl) _yearEl.textContent = new Date().getFullYear();
 
 /* -----------------------------------------------------------
    INTRO PRELOADER — reveal site once loaded (min on-screen time)
@@ -2706,25 +2711,47 @@ document.getElementById('year').textContent = new Date().getFullYear();
 })();
 
 /* -----------------------------------------------------------
-   TILDA EMBED — report real document height to the parent page
-   so the iframe can grow to fit and the OUTER page scrolls
-   naturally (no full-screen lock / jump on mobile).
+   TILDA EMBED — (1) report real document height to the parent so
+   the iframe grows to fit and the OUTER page scrolls naturally
+   (no full-screen lock / jump on mobile); (2) make in-page menu
+   links work in the embed by asking the parent to scroll.
    ----------------------------------------------------------- */
 (function(){
-  if (window.parent === window) return;          // only when embedded in an iframe
-  var last = 0;
-  function send(){
-    var h = Math.max(
-      document.documentElement ? document.documentElement.scrollHeight : 0,
-      document.body ? document.body.scrollHeight : 0
-    );
-    if (h && Math.abs(h - last) > 1){ last = h; parent.postMessage({ talResortHeight: h }, '*'); }
+  var embedded = window.parent !== window;
+
+  /* (1) height reporting — embed only, debounced, never reports 0 */
+  if (embedded){
+    var last = 0, t;
+    function send(){
+      var h = Math.max(
+        (document.documentElement && document.documentElement.scrollHeight) || 0,
+        (document.body && document.body.scrollHeight) || 0,
+        window.innerHeight
+      );
+      if (Math.abs(h - last) > 1 || !last){ last = h; parent.postMessage({ talResortHeight: h }, '*'); }
+    }
+    function ping(){ clearTimeout(t); t = setTimeout(send, 180); }   // batch rapid resize/observer events
+    window.addEventListener('load', send);
+    window.addEventListener('resize', ping);
+    if (window.ResizeObserver){ try{ new ResizeObserver(ping).observe(document.documentElement); }catch(e){} }
+    var n = 0, iv = setInterval(function(){ send(); if(++n > 40) clearInterval(iv); }, 500); // ~20s safety
+    send();
   }
-  window.addEventListener('load', send);
-  window.addEventListener('resize', send);
-  if (window.ResizeObserver){ try{ new ResizeObserver(send).observe(document.documentElement); }catch(e){} }
-  var n = 0, iv = setInterval(function(){ send(); if(++n > 60) clearInterval(iv); }, 500); // ~30s safety
-  send();
+
+  /* (2) anchor navigation — works standalone AND embedded.
+     Inside the no-scroll iframe the page itself can't scroll, so we
+     send the target's position to the parent and let it scroll. */
+  document.addEventListener('click', function(e){
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    var id = a.getAttribute('href').slice(1);
+    if (!id){ e.preventDefault(); return; }        // neutralize bare href="#" (no jump)
+    var el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    if (embedded){ parent.postMessage({ talResortScroll: el.offsetTop }, '*'); }
+    else { el.scrollIntoView({ behavior:'smooth', block:'start' }); }
+  });
 })();
 </script>
 </body>
