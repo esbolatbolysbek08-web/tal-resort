@@ -312,6 +312,9 @@ body.hovering .cursor-ring{ width:70px; height:70px; border-color:var(--gold) }
 .hero-bg{
   position:absolute; inset:0; z-index:-2;
   background-color:#0c100d;    /* solid dark base under the video */
+  /* scenic fallback shown WHILE the 17MB video loads — never a blank dark screen */
+  background-image:url('https://images.unsplash.com/photo-1587061949409-02df41d5e562?w=2400&q=80&auto=format&fit=crop');
+  background-size:cover; background-position:center;
 }
 @keyframes kenburns{ from{ transform:scale(1.08) translate(0,0) } to{ transform:scale(1.18) translate(-2%,-1%) } }
 
@@ -1460,6 +1463,16 @@ body.is-loading{ overflow:hidden; height:100vh; }
   .pre-halo,.pre-ring,.pre-logo,.pre-bar-fill,.pre-bar,.pre-tag{ animation:none; opacity:1; transform:none; filter:none; }
   .pre-logo{ transform:none; }
 }
+
+/* ============================================================
+   28. BULLETPROOF FAILSAFE — the site MUST appear even if JS
+   never runs (no stuck green loader, no blank screen). Pure CSS.
+   ============================================================ */
+@keyframes failHideOverlay{ to{ opacity:0; visibility:hidden; pointer-events:none; } }
+@keyframes failShow{ to{ opacity:1; transform:none; filter:none; } }
+.loader   { animation: failHideOverlay 0s linear 3.5s forwards; }
+.preloader{ animation: failHideOverlay 0s linear 4s   forwards; }
+.reveal, .reveal-mask, .reveal-mask > *{ animation: failShow 0s linear 4s forwards; }
 
 </style>
 </head>
