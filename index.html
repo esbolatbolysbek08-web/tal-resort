@@ -277,6 +277,7 @@ body.hovering .cursor-ring{ width:70px; height:70px; border-color:var(--gold) }
 
 /* mobile nav */
 .nav-toggle{ display:none }
+.nav-mobile{ display:none }          /* hidden on desktop — only the burger menu shows it on ≤1024px */
 @media (max-width:1024px){
   .nav-links{ display:none }
   .nav-toggle{
@@ -285,6 +286,7 @@ body.hovering .cursor-ring{ width:70px; height:70px; border-color:var(--gold) }
   }
   .nav-toggle span{ width:22px; height:1px; background:currentColor; transition:transform .3s ease }
   .nav-mobile{
+    display:block;
     position:fixed; inset:0; z-index:99;
     background:var(--bg); padding:100px var(--gutter) 40px;
     transform:translateY(-100%); transition:transform .6s var(--ease);
